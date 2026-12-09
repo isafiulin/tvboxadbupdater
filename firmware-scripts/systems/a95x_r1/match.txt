@@ -1,0 +1,2 @@
+# BoxFlasher uses this system image only on boxes where every property below matches.
+ro.build.fingerprint=Android/A95X_R1_RTL/A95X_R1_RTL:6.0.1/MXC89L/xfwu02222034:userdebug/test-keys

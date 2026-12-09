@@ -1,0 +1,8 @@
+# <path in this folder>=<package>: make_firmware.py copies the build the profile picks
+# (devices/h96_max_m1/profile.txt: SDK 33, arm64) from the APK library to that path.
+system/app/BoxLauncher=com.box.launcher
+product/app/WebViewGoogle=com.google.android.webview
+system/preinstall/NeoTV=com.neotelecom.tvapp
+system/preinstall/SmartTube=org.smarttube.stable
+system/preinstall/TVBro=com.phlox.tvwebbrowser
+system/preinstall/AirScreen=com.ionitech.airscreen

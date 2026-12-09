@@ -1,0 +1,3 @@
+# BoxFlasher uses this system image only on boxes where every property below matches.
+ro.product.model=H96_Max_M1
+ro.build.display.id=RZX.V01.20231108.1720

@@ -78,20 +78,11 @@ class _HomeState extends State<Home> {
       final b = Box(ip);
       final f = Flasher(env!, ip, (_) {});
       if (await f.connect(tries: 1)) {
-        final model = await f.prop('ro.product.model');
-        final golden = await f.prop('ro.box.golden') == '1';
-        final fp = await f.prop('ro.build.fingerprint');
-        b.info = model;
-        if (golden) {
-          b.status = 'Уже прошита';
-          b.selected = false;
-        } else if (fp != stockFingerprint) {
-          b.status = 'Другая прошивка';
-          b.selected = false;
-          b.log.add('Сборка: $fp');
-        } else {
-          b.status = 'Можно прошивать';
-        }
+        final pr = await f.probe();
+        b.info = pr.model;
+        b.status = pr.status;
+        b.selected = pr.flashable;
+        if (pr.detail != null) b.log.add(pr.detail!);
       } else {
         b.info = 'нет ответа ADB';
         b.status = 'Нет ADB';
