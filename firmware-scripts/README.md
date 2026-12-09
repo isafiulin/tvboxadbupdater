@@ -15,7 +15,7 @@ apks/catalog.tsv              # every APK build: package, version, minSdk, maxSd
 apks/<pkg>/<build>/*.apk      # the builds (one APK, or base + splits)
 ```
 
-This folder keeps the text parts of `systems/` (a95x_r1, h96_max_m1) for review.
+This folder keeps the text parts of `systems/` (a95x_r1, h96_max_m1, x96q) for review.
 
 ## Two modes
 

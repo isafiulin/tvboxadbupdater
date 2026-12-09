@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'catalog.dart';
+import 'hardware.dart';
 
 export 'catalog.dart';
+export 'hardware.dart';
 
 /// Stock firmware of the old single-image layout (apply.sh in the firmware root, A95X only).
 const stockFingerprint =
@@ -113,6 +115,14 @@ class Flasher {
 
   Future<List<String>> abis() async =>
       (await prop('ro.product.cpu.abilist')).split(',').map((e) => e.trim()).toList();
+
+  /// Real RAM, storage, SoC etc. (no root). Partial output still parses.
+  Future<Hardware> hardware() async {
+    final gp = await sh('getprop', timeout: const Duration(seconds: 30));
+    final script = hardwareScript.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' ; ');
+    final raw = await sh(script, timeout: const Duration(seconds: 30));
+    return Hardware.parse(gp.out, raw.out);
+  }
 
   /// Profile id this box was set up with by [runProfile], or ''.
   Future<String> installedProfile() async {
@@ -236,6 +246,10 @@ class Flasher {
     final model = await prop('ro.product.model');
     final fp = await prop('ro.build.fingerprint');
     log('Модель: $model');
+    final hw = await hardware();
+    for (final (k, v) in hw.rows) {
+      log('  $k: $v');
+    }
     final sys = await matchSystem();
     if (sys == null) {
       final sdk = await this.sdk();

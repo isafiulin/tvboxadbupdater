@@ -27,6 +27,8 @@ class App extends StatelessWidget {
 class Box {
   final String ip;
   String info = '';
+  Hardware? hw;
+  bool inspecting = false;
   BoxState state = BoxState.idle;
   String status = 'Ожидает';
   bool selected = true;
@@ -58,12 +60,41 @@ class _HomeState extends State<Home> {
       return;
     }
     if (boxes.any((b) => b.ip == ip)) return;
+    final b = Box(ip);
     setState(() {
-      final b = Box(ip);
       boxes.add(b);
       shown = b;
     });
     ipCtl.clear();
+    inspect(b);
+  }
+
+  /// Connects to [b], classifies it (status, checkbox) and reads its hardware.
+  Future<void> inspect(Box b) async {
+    if (env == null || b.state == BoxState.running || b.inspecting) return;
+    setState(() {
+      b.inspecting = true;
+      b.status = 'Проверка…';
+    });
+    final f = Flasher(env!, b.ip, (_) {});
+    if (await f.connect(tries: 1)) {
+      final pr = await f.probe();
+      final hw = await f.hardware();
+      setState(() {
+        b.hw = hw;
+        b.info = [pr.model, hw.short].where((s) => s.isNotEmpty).join(' · ');
+        b.status = pr.status;
+        b.selected = pr.flashable;
+        if (pr.detail != null && !b.log.contains(pr.detail)) b.log.add(pr.detail!);
+      });
+    } else {
+      setState(() {
+        b.info = 'нет ответа ADB';
+        b.status = 'Нет ADB';
+        b.selected = false;
+      });
+    }
+    setState(() => b.inspecting = false);
   }
 
   Future<void> scan() async {
@@ -76,19 +107,8 @@ class _HomeState extends State<Home> {
     for (final ip in ips) {
       if (boxes.any((b) => b.ip == ip)) continue;
       final b = Box(ip);
-      final f = Flasher(env!, ip, (_) {});
-      if (await f.connect(tries: 1)) {
-        final pr = await f.probe();
-        b.info = pr.model;
-        b.status = pr.status;
-        b.selected = pr.flashable;
-        if (pr.detail != null) b.log.add(pr.detail!);
-      } else {
-        b.info = 'нет ответа ADB';
-        b.status = 'Нет ADB';
-        b.selected = false;
-      }
       setState(() => boxes.add(b));
+      await inspect(b);
     }
     setState(() {
       scanning = false;
@@ -263,8 +283,27 @@ class _HomeState extends State<Home> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(shown == null ? 'Журнал' : 'Журнал: ${shown!.ip}',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  if (shown != null) ...[
+                    Row(children: [
+                      Text('Приставка ${shown!.ip}',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Обновить данные',
+                        onPressed: shown!.inspecting || shown!.state == BoxState.running
+                            ? null
+                            : () => inspect(shown!),
+                        icon: shown!.inspecting
+                            ? const SizedBox(
+                                width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.refresh, size: 20),
+                      ),
+                    ]),
+                    const SizedBox(height: 4),
+                    if (shown!.hw != null) HardwareCard(shown!.hw!),
+                    const SizedBox(height: 12),
+                  ],
+                  Text('Журнал', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Expanded(
                     child: Container(
@@ -290,6 +329,44 @@ class _HomeState extends State<Home> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Two-column table of a box's real hardware.
+class HardwareCard extends StatelessWidget {
+  final Hardware hw;
+  const HardwareCard(this.hw, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.black26,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: SelectionArea(
+        child: Table(
+          columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+          defaultVerticalAlignment: TableCellVerticalAlignment.top,
+          children: [
+            for (final (k, v) in hw.rows)
+              TableRow(children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16, bottom: 4),
+                  child: Text(k, style: label),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(v),
+                ),
+              ]),
+          ],
+        ),
       ),
     );
   }

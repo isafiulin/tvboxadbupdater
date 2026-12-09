@@ -1,0 +1,9 @@
+# <path in this folder>=<package>: make_firmware.py copies the build the profile picks
+# (devices/x96q/profile.txt: SDK 29, armeabi-v7a) from the APK library to that path.
+# WebView 159 (94 MB) does not fit /product, so it replaces /product/app/webview from /system.
+system/app/BoxLauncher=com.box.launcher
+system/app/WebViewGoogle=com.google.android.webview
+system/preinstall/NeoTV=com.neotelecom.tvapp
+system/preinstall/SmartTube=org.smarttube.stable
+system/preinstall/TVBro=com.phlox.tvwebbrowser
+system/preinstall/AirScreen=com.ionitech.airscreen

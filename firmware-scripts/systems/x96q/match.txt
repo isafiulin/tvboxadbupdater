@@ -1,0 +1,4 @@
+# BoxFlasher uses this system image only on boxes where every property below matches.
+# Other X96Q builds (e.g. X96Q_20251113-1021) stay on the profile.
+ro.product.model=X96Q
+ro.build.display.id=X96Q_20230722-1158
